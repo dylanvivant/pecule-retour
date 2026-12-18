@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-VcBCpiNlCmvs9NyG/A6PBr6Q//ZBs99PZahhQX9N03c='; base-uri 'none'; form-action 'none'">
+<title>Pécule · retour de ta banque</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #FBF8F3; color: #121212; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width: min(520px, 100%); background: #fff; border-radius: 26px; padding: 28px; box-shadow: 0 30px 80px -30px rgba(18,18,18,.35); }
+  .logo { font: italic 700 22px Georgia, serif; margin: 0 0 18px; }
+  .logo span { color: #8A6CFF; }
+  h1 { font: 600 28px/1.15 Georgia, serif; margin: 0 0 10px; }
+  p { margin: 0 0 14px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 20px; border-radius: 14px; background: #121212; color: #fff; font-weight: 600; text-decoration: none; border: 0; font-size: 15px; cursor: pointer; }
+  .ghost { background: #fff; color: #121212; border: 1.5px solid #D9D2C7; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+  details { background: #F1EADF; border-radius: 14px; padding: 12px 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  code { display: block; margin-top: 8px; padding: 10px; background: #fff; border-radius: 10px; font: 12.5px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  .err { background: #FFD6E4; border-radius: 14px; padding: 12px 14px; }
+  .small { font-size: 13.5px; color: #5C5650; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="logo">Pécule<span>.</span></p>
+  <section id="ok" hidden>
+    <h1>Retour vers Pécule…</h1>
+    <p>Ta banque a donné son accord. Ton navigateur va te demander d'ouvrir <b>Pécule</b> : accepte, et la première synchronisation démarre.</p>
+    <div class="row">
+      <a class="btn" id="open" href="#">Ouvrir Pécule</a>
+      <button class="btn ghost" id="copy" type="button">Copier l'adresse</button>
+    </div>
+    <details>
+      <summary>Pécule ne s'ouvre pas ?</summary>
+      <p class="small">Copie l'adresse ci-dessous et colle-la dans Pécule, à l'étape « Termine dans ton navigateur ».</p>
+      <code id="addr"></code>
+    </details>
+  </section>
+  <section id="ko" hidden>
+    <h1>L'accès n'a pas été donné.</h1>
+    <p class="err" id="why"></p>
+    <p>Reviens dans Pécule pour réessayer ou choisir une autre banque.</p>
+  </section>
+  <section id="none">
+    <h1>Page de retour de Pécule</h1>
+    <p>Cette page sert uniquement à rouvrir Pécule après l'accord de ta banque. Elle ne reçoit ni ne garde aucune donnée : tout se passe dans ton navigateur.</p>
+  </section>
+  <p class="small">Pécule, budget personnel 100 % local.</p>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var show = function (id) { ['ok', 'ko', 'none'].forEach(function (s) { document.getElementById(s).hidden = s !== id; }); };
+  if (q.get('error')) {
+    show('ko');
+    document.getElementById('why').textContent = q.get('error_description') || q.get('error');
+    return;
+  }
+  if (!q.get('code')) return;
+  var keep = new URLSearchParams();
+  ['code', 'state'].forEach(function (k) { if (q.get(k)) keep.set(k, q.get(k)); });
+  var link = 'pecule://retour?' + keep.toString();
+  show('ok');
+  document.getElementById('open').href = link;
+  document.getElementById('addr').textContent = link;
+  document.getElementById('copy').onclick = function () {
+    navigator.clipboard.writeText(link).then(function () { document.getElementById('copy').textContent = 'Copié'; });
+  };
+  // Le code ne reste pas dans l'historique du navigateur.
+  history.replaceState(null, '', location.pathname);
+  location.href = link;
+})();
+</script>
+</body>
+</html>
